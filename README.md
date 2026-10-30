@@ -6,7 +6,7 @@ FastAPI + FastHTML web app deployable on Railway.
 
 **Live app:**
 - Production: https://caribbean-fish-recall-production.up.railway.app
-- Staging: https://caribbean-fish-recall-staging-staging.up.railway.app
+- Staging: dormant since 2026-10-30 (see `.claude/skills/railway-deployment`)
 
 See `planning/` for the migration plan and step-by-step log, and
 `.github/skills/` (once added) for operational runbooks. Project layout

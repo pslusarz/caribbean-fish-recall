@@ -3,11 +3,18 @@ name: railway-deployment
 description: When interacting with Railway, deploying the app, or when user asks for checking something on the remote.
 ---
 
-**Status: fully configured. Auto-deploy-on-push is confirmed working as of 2026-07-03.**
-GitHub repo, Railway project, both environments, Postgres, and public domains are all live.
-Repo: https://github.com/pslusarz/caribbean-fish-recall (public, default branch `main`).
-Deploying code is just `git push origin main` (production) / `git push origin staging`
-(staging) — Railway's GitHub App builds and deploys automatically, no manual step needed.
+**Status (2026-10-30): production only. Staging is spun down — see "Staging environment
+(dormant)" below before touching it.** Auto-deploy-on-push for production is confirmed
+working. Repo: https://github.com/pslusarz/caribbean-fish-recall (public, default branch
+`main`). Deploying code is just `git push origin main` — Railway's GitHub App builds and
+deploys production automatically, no manual step needed. **Do not push to the `staging`
+branch expecting a deploy**: the staging service is disconnected from GitHub, so nothing
+happens (and the branch is no longer kept in sync with `main`).
+
+Why staging was dropped: the app has near-zero traffic (no lessons started at all in
+Oct 2026), but two always-on environments (app + Postgres each) pushed the Railway bill
+past the $5/month threshold. Real-user risk of deploying straight to `main` is low; run
+`uv run pytest app/tests/` and smoke-test locally (`running-server-locally` skill) first.
 
 **Historical gap, now fixed:** earlier the Railway GitHub App had zero access to this repo
 (confirmed via `gh api repos/pslusarz/caribbean-fish-recall/deployments` returning `[]`,
@@ -38,15 +45,59 @@ commands directly.
 - **Postgres:** `Postgres-vCvC` (auto-generated name, don't rename — no CLI rename command exists)
 - **URL:** https://caribbean-fish-recall-production.up.railway.app
 
-### staging environment
-- **Service:** `caribbean-fish-recall-staging` (id `9bc680d3-8d75-4076-80e2-75ed358d8a07`) — tracks `staging` branch
-- **Postgres:** `Postgres` (auto-generated name)
-- **URL:** https://caribbean-fish-recall-staging-staging.up.railway.app
+### staging environment (DORMANT since 2026-10-30)
+- **Service:** `caribbean-fish-recall-staging` (id `9bc680d3-8d75-4076-80e2-75ed358d8a07`) —
+  no active deployment, GitHub source disconnected (used to track `staging` branch)
+- **Postgres:** `Postgres` (id `414aab19-1a39-4227-b232-27acc65cb4ed`, auto-generated name) —
+  no active deployment; its volume `postgres-volume` (id `d278a951-5a58-4510-a430-b3acaf8bb61b`,
+  ~175 MB, mounted at `/var/lib/postgresql/data`) was **kept**, so staging data survives
+- **URL:** https://caribbean-fish-recall-staging-staging.up.railway.app (returns 404 while dormant)
+- Variables are still set on the service and were not touched: `DATABASE_URL` (reference
+  variable, see below) and `TRANSFER_TOKEN_SECRET` (signs `/api` transfer links, see `api.py`)
 
 Both services have `DATABASE_URL` set as a reference variable
 (`${{<postgres-service-name>.DATABASE_URL}}`) pointing at their own environment's Postgres
 over Railway's private network — not the public proxy URL. Each environment has a fully
 independent Postgres instance; there is no shared database between staging and production.
+
+### Staging environment (dormant) — how it was spun down, and how to bring it back
+
+Spun down 2026-10-30 with exactly these commands (nothing was deleted — environment,
+services, variables, domain and the Postgres volume all still exist):
+
+```bash
+railway service source disconnect --service caribbean-fish-recall-staging   # linked env = staging
+railway down -s caribbean-fish-recall-staging -e staging -y
+railway down -s Postgres -e staging -y
+```
+
+The local CLI link was switched to `production` / `caribbean-fish-recall` at the same time,
+so bare `railway logs` / `railway status` now target production — always pass `-e` anyway.
+
+To reactivate (ask the user first — it brings back roughly half the monthly bill):
+
+```bash
+# 1. Bring staging's branch up to date with main (it was left wherever it was on 2026-10-30)
+git checkout staging && git merge --ff-only main && git push origin staging && git checkout main
+# 2. Restart Postgres first so the app's DATABASE_URL resolves on boot
+railway redeploy -s Postgres -e staging --from-source -y   # re-pulls its postgres-ssl:18 image;
+                                                  # if the CLI refuses, use the dashboard (Postgres → Deploy)
+# 3. Reconnect the app to GitHub; this also triggers a build of the branch HEAD
+railway service source connect --repo pslusarz/caribbean-fish-recall --branch staging \
+  --service caribbean-fish-recall-staging --environment staging
+# (may print "ServiceInstance not found" and still succeed — see CLI quirks)
+```
+
+Then verify with the "Checking deploy/branch state" snippet below (expect
+`caribbean-fish-recall-staging staging SUCCESS`) and `curl` the staging URL for a 200. If
+the old volume is gone or corrupt, a fresh Postgres seeds itself on first request
+(`seed_if_empty`); set the app's `DATABASE_URL` to `${{<new-pg-name>.DATABASE_URL}}`.
+Finally, restore the staging-first flow in `add-new-species/SKILL.md` ("Deploying") and
+update the status line at the top of this file.
+
+If staging is never coming back, the remaining cost is just volume storage; deleting the
+whole environment (`railway environment delete staging`) removes that too but is
+irreversible — get the user's explicit OK first.
 
 ## Critical architecture note: branch-per-environment requires TWO SERVICES, not one
 
@@ -103,8 +154,9 @@ static-content evidence already rules out.
 ### Fetching Remote Logs (Non-Interactive)
 ```bash
 railway logs --service caribbean-fish-recall --environment production --lines 100
-railway logs --service caribbean-fish-recall-staging --environment staging --lines 100
+railway logs --service caribbean-fish-recall --environment production --http --lines 500   # who's visiting
 ```
+(HTTP logs only reach back a few days.)
 
 ### Checking deploy/branch state across both environments
 ```bash

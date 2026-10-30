@@ -196,5 +196,6 @@ HTTP-layer bugs, not just engine-internals bugs.
 ## Deployment target
 
 Railway, via Nixpacks (`nixpacks.toml`) + `Procfile`, mirroring the sibling `barobeaver`
-project's setup. Not yet connected — see the handoff doc under `planning/` for exactly
-what's left before that happens.
+project's setup. **Production only:** pushing `main` auto-deploys production. The staging
+environment was spun down on 2026-10-30 to cut cost (nothing deleted, data kept) — the
+`railway-deployment` skill has the exact state and the steps to bring it back.
