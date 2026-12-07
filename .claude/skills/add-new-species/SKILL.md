@@ -82,6 +82,11 @@ public/photos/*.webp`, currently ~95KB/file) and re-encode anything far above it
   covers the same family/genus) — don't force pairs just for coverage.
 - `app/implementation/seed_data/photo_manifest.json`: append one entry per species
   (file/credit/orig_url/web_file per photo).
+- `app/implementation/seed_data/groups.json`: add each new fish id to `"fish_groups"` with
+  the id of its group (see CLAUDE.md, "Fish groups"). If it goes into `silvery` or
+  `one-of-a-kind`, also add its family's common name to `"fish_family"`. A fish from a family
+  not represented yet (a squirrelfish, a shark or ray) may deserve a new or so-far-empty
+  group; ask the user. `test_groups.py` fails until every species has a group.
 - Never hand-edit anything else — species count is read live everywhere (`stats.total`,
   browse, lesson summary). If you find a hardcoded count anywhere, that's a regression;
   fix it to read live rather than updating the number.

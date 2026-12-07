@@ -65,6 +65,28 @@ There is also a pre-multi-user `data/srs.db` (SQLite only, not part of the schem
 see the "Legacy single-user database" section in the handoff doc under `planning/` for
 what that is and why it's still around.
 
+## Fish groups
+
+Every fish belongs to one group (Angelfish, Grunts, Groupers and seabasses, ...): 15
+family-level types plus two leftover bins ("Other silvery fish", "One of a kind"). Each
+group has a symbol, a color, a `kind` (`family` / `relatives` / `look-alikes` / `mixed bag`)
+and a short text on why those fish belong together. The vocabulary follows what divers and
+fish counters use (REEF's family labels, AGRRA's key fish list).
+
+- Data: `app/implementation/seed_data/groups.json` (`groups`, `fish_groups` fish id -> group
+  id, `fish_family` for fish in the two mixed-bag groups). It is **static reference data
+  served from memory, not a database table** -- on purpose, so it needs no schema migration.
+- Server: `app/implementation/groups.py` builds the payload; `GET /api/groups` serves it and
+  deliberately skips `get_user_id` (no cookie, no user row).
+- UI: `renderGroup(slotId, fishId)` in `index_page.py` draws a button (symbol, name, caret)
+  that expands to the group text and the other members. It appears on intro cards, in Browse
+  and in answer feedback, and **never on a question screen**, where it would give away part
+  of the answer.
+- A species added to `seed.json` must also be added to `fish_groups` (and to `fish_family`
+  if it lands in a mixed-bag group); `app/tests/test_groups.py` fails otherwise.
+- The group texts were written from general fish biology and have not been checked against a
+  reference yet.
+
 ## Identity model
 
 No accounts, no passwords. `api.py`'s `get_user_id(request, response)` dependency reads a

@@ -24,6 +24,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pydantic import BaseModel
 
+from app.implementation.groups import build_groups_payload
 from app.implementation.srs_engine import SrsEngine
 from app.implementation.stores.srs_store import SrsStore
 
@@ -66,6 +67,7 @@ def create_api(store: SrsStore) -> FastAPI:
     two different stores never share state.
     """
     engine = SrsEngine(store)
+    groups_payload = build_groups_payload()
     app = FastAPI(title="Caribbean Fish Recall API")
 
     def get_user_id(request: Request, response: Response) -> str:
@@ -106,6 +108,13 @@ def create_api(store: SrsStore) -> FastAPI:
     @app.get("/browse")
     def browse(user_id: str = Depends(get_user_id)):
         return engine.browse(user_id)
+
+    @app.get("/groups")
+    def groups():
+        # Static reference data, identical for everyone -- deliberately does
+        # not depend on get_user_id, so fetching it never mints a cookie or
+        # a user row (the page loads it on every visit, claim links included).
+        return groups_payload
 
     @app.post("/account/transfer_link")
     def transfer_link(user_id: str = Depends(get_user_id)):

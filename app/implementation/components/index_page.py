@@ -22,6 +22,8 @@ INDEX_BODY = """
   border-radius: 50%; animation: fr-spin 0.7s linear infinite; vertical-align: middle;
 }
 .fr-spinner-lg { width: 28px; height: 28px; border-width: 3px; }
+.fr-ic { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.fr-ic .f { fill: currentColor; stroke: none; }
 </style>
 
 <div style="max-width:640px; margin:24px auto; height:920px; display:flex; flex-direction:column; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#0b3d55; color:#eaf6fb; border-radius:10px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,0.35); position:relative;">
@@ -63,6 +65,7 @@ INDEX_BODY = """
         <div id="intro-name" style="font-size:19px; font-weight:700;"></div>
         <div id="intro-sci" style="font-style:italic; opacity:0.85; font-size:13px;"></div>
         <div id="intro-size" style="font-size:12px; opacity:0.75;"></div>
+        <div id="intro-group" style="display:none; margin-top:6px;"></div>
         <div id="intro-features" style="font-size:13px; margin-top:4px;"></div>
         <div id="intro-mnemonic" style="margin-top:6px; font-size:13px; background:#123f56; border-left:3px solid #f4b942; padding:8px; border-radius:4px;"></div>
         <button id="btn-intro-continue" style="margin-top:10px; padding:12px; border:none; border-radius:8px; background:#2f9e6e; color:white; font-weight:700; cursor:pointer;">Got it &#8594;</button>
@@ -115,6 +118,7 @@ INDEX_BODY = """
       <div id="browse-name" style="font-size:19px; font-weight:700; margin-top:8px;"></div>
       <div id="browse-sci" style="font-style:italic; opacity:0.85; font-size:13px;"></div>
       <div id="browse-size" style="font-size:12px; opacity:0.75; margin-top:2px;"></div>
+      <div id="browse-group" style="display:none; margin-top:8px;"></div>
       <div id="browse-features" style="margin-top:8px; font-size:13px; line-height:1.4;"></div>
       <div id="browse-mnemonic" style="margin-top:8px; font-size:13px; background:#123f56; border-left:3px solid #f4b942; padding:8px; border-radius:4px;"></div>
     </div>
@@ -320,6 +324,117 @@ INDEX_BODY = """
     return { setPhotos: setPhotos };
   }
 
+
+  // ---------- FISH GROUPS ----------
+  // Each fish belongs to one group (Angelfish, Grunts, ...). A card shows the
+  // group as a button: symbol, name, and a caret that opens a short text on
+  // why those fish belong together. Shown on intro cards, in Browse, and in
+  // answer feedback -- never on a question screen, where it would give away
+  // part of the answer. Group data is static and loaded once.
+  var groupData = null;
+  var groupSlots = {};
+  var KIND_COLORS = { 'family': '#bfe8d4', 'relatives': '#cfe0f7', 'look-alikes': '#f6dcb0', 'mixed bag': '#d9dee3' };
+
+  function groupFor(fishId) {
+    if (!groupData || !fishId) return null;
+    var gid = groupData.fish_groups[fishId];
+    if (!gid) return null;
+    for (var i = 0; i < groupData.groups.length; i++) {
+      if (groupData.groups[i].id === gid) return groupData.groups[i];
+    }
+    return null;
+  }
+
+  function renderGroup(slotId, fishId) {
+    groupSlots[slotId] = fishId;
+    var el = document.getElementById(slotId);
+    if (!el) return null;
+    el.innerHTML = '';
+    var g = groupFor(fishId);
+    if (!g) { el.style.display = 'none'; return null; }
+    el.style.display = 'block';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'Group: ' + g.name + '. Show what these fish have in common.');
+    btn.style.cssText = 'display:flex; align-items:center; gap:12px; width:100%; min-height:48px; box-sizing:border-box; ' +
+      'padding:6px 12px; background:#072b3d; border:1.5px solid ' + g.color + '; border-radius:10px; color:#eaf6fb; ' +
+      'font:inherit; text-align:left; cursor:pointer;';
+
+    var icon = document.createElement('span');
+    icon.style.cssText = 'display:flex; flex:none; color:' + g.color + ';';
+    icon.innerHTML = '<svg class="fr-ic" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">' + g.icon + '</svg>';
+    btn.appendChild(icon);
+
+    var label = document.createElement('span');
+    label.style.cssText = 'flex:1; display:flex; align-items:center; gap:8px; flex-wrap:wrap;';
+    var name = document.createElement('span');
+    name.style.cssText = 'font-size:14px; font-weight:700;';
+    name.textContent = g.name;
+    label.appendChild(name);
+    var chip = document.createElement('span');
+    chip.style.cssText = 'font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; color:#072b3d; background:' +
+      (KIND_COLORS[g.kind] || '#d9dee3') + ';';
+    chip.textContent = g.kind;
+    label.appendChild(chip);
+    var family = groupData.fish_family[fishId];
+    if (family) {
+      var fam = document.createElement('span');
+      fam.style.cssText = 'font-size:12px; color:#c3dbe6; flex-basis:100%;';
+      fam.textContent = 'Family: ' + family;
+      label.appendChild(fam);
+    }
+    btn.appendChild(label);
+
+    var caret = document.createElement('span');
+    caret.style.cssText = 'display:flex; flex:none; transition:transform 0.15s;';
+    caret.innerHTML = '<svg class="fr-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    btn.appendChild(caret);
+
+    var panel = document.createElement('div');
+    panel.style.cssText = 'display:none; margin-top:6px; background:#072b3d; border-radius:10px; padding:12px; ' +
+      'font-size:13px; line-height:1.45; text-align:left; color:#eaf6fb;';
+    var why = document.createElement('div');
+    why.textContent = g.text;
+    panel.appendChild(why);
+    var others = (g.members || []).filter(function(m) { return m.id !== fishId; }).map(function(m) { return m.name; });
+    if (others.length) {
+      var also = document.createElement('div');
+      also.style.cssText = 'margin-top:8px; color:#c3dbe6;';
+      var alsoLabel = document.createElement('span');
+      alsoLabel.style.cssText = 'font-weight:700; color:' + g.color + ';';
+      alsoLabel.textContent = 'Also in this group: ';
+      also.appendChild(alsoLabel);
+      also.appendChild(document.createTextNode(others.join(', ')));
+      panel.appendChild(also);
+    }
+
+    btn.addEventListener('click', function() {
+      var open = panel.style.display === 'none';
+      panel.style.display = open ? 'block' : 'none';
+      caret.style.transform = open ? 'rotate(180deg)' : '';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    el.appendChild(btn);
+    el.appendChild(panel);
+    return g;
+  }
+
+  // Failure is silent: cards simply show no group, everything else works.
+  function loadGroups() {
+    fetchApi('GET', '/groups').then(function(d) {
+      groupData = d;
+      Object.keys(groupSlots).forEach(function(slotId) {
+        if (groupSlots[slotId]) renderGroup(slotId, groupSlots[slotId]);
+      });
+      if (selectedFishId) {
+        allFish.forEach(function(f) { if (f.id === selectedFishId) showBrowseDetail(f); });
+      }
+    }, function() {});
+  }
+
   var lessonGallery = makeGallery('lesson');
   var browseGallery = makeGallery('browse');
 
@@ -476,6 +591,7 @@ INDEX_BODY = """
     document.getElementById('btn-lesson-next').style.display = 'none';
     document.getElementById('lesson-badge').style.display = 'none';
     document.getElementById('lesson-question').innerHTML = '';
+    renderGroup('intro-group', null);
 
     return fetchApi('GET', '/lesson/next_item?lesson_id=' + currentLessonId).then(function(item) {
       if (item.done) {
@@ -506,6 +622,7 @@ INDEX_BODY = """
         document.getElementById('intro-name').textContent = item.name;
         document.getElementById('intro-sci').textContent = item.scientific_name || '';
         document.getElementById('intro-size').textContent = item.size ? ('Size: ' + item.size) : '';
+        renderGroup('intro-group', item.fish_id);
         document.getElementById('intro-features').textContent = (item.features || '').split(' | ').join(' \\u2022 ');
         document.getElementById('intro-mnemonic').textContent = item.mnemonic ? ('\\ud83d\\udca1 ' + item.mnemonic) : '';
       } else {
@@ -606,6 +723,11 @@ INDEX_BODY = """
       html += '<div style="margin-top:6px; font-size:12px; opacity:0.7;">' +
         (res.is_retry ? 'encore round \\u2014 no stat changes' : 'now level ' + res.new_level + '/4') + '</div>';
       fb.innerHTML = html;
+      var fbGroup = document.createElement('div');
+      fbGroup.id = 'feedback-group';
+      fbGroup.style.marginTop = '8px';
+      fb.appendChild(fbGroup);
+      renderGroup('feedback-group', item.fish_id);
       document.getElementById('lesson-question').innerHTML = '';
       document.getElementById('lesson-intro-info').style.display = 'none';
       document.getElementById('lesson-hint').style.display = 'none';
@@ -726,6 +848,8 @@ INDEX_BODY = """
     document.getElementById('browse-name').textContent = f.name;
     document.getElementById('browse-sci').textContent = f.scientific_name || '';
     document.getElementById('browse-size').textContent = f.size ? ('Size: ' + f.size) : '';
+    var group = renderGroup('browse-group', f.id);
+    detail.style.borderTop = group ? ('6px solid ' + group.color) : 'none';
     document.getElementById('browse-features').textContent = (f.features || '').split(' | ').join(' \\u2022 ');
     document.getElementById('browse-mnemonic').textContent = f.mnemonic ? ('\\ud83d\\udca1 ' + f.mnemonic) : '';
     browseGallery.setPhotos(f.photos);
@@ -843,6 +967,7 @@ INDEX_BODY = """
     setTimeout(function() { btn.textContent = orig; }, 1500);
   });
 
+  loadGroups();
   showTab('lesson');
 })();
 </script>
