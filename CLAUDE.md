@@ -187,7 +187,26 @@ uv sync
 uv run python scripts/reset_db.py # wipes everyone's progress + reseeds species/photos/confusion
 uv run python scripts/verify_db_content.py  # quick read-only sanity check of whatever DB is active
 uv run pytest app/tests/          # full test suite
+uv run python scripts/smoke_test.py  # plays 7 lessons over HTTP against a LOCAL server
 ```
+
+## Upgrading dependencies
+
+`uv lock --upgrade && uv sync`, then all three checks -- the unit tests only cover SQLite,
+and production is Postgres:
+
+1. `uv run pytest app/tests/`
+2. `./scripts/start_local.sh`, then `uv run python scripts/smoke_test.py` (SQLite).
+3. The same smoke test against a throwaway Postgres: `initdb` a temp cluster (Homebrew
+   Postgres needs `LC_ALL=en_US.UTF-8` or it dies with "postmaster became multithreaded"),
+   start it on a spare port, run uvicorn on another port with `DATABASE_URL` pointing at it,
+   and pass that URL to the smoke test. Stop and delete the cluster afterwards.
+
+Then look at the page head (`curl -s localhost:5002 | head -20`): FastHTML injects its own
+default scripts and stylesheet, and an upgrade can change them. `main.py` pins the official
+Pico stylesheet by hand for that reason (the 2026-12 upgrade to FastHTML 0.15 would
+otherwise have swapped it for a fork, and it also moved the bundled htmx from 2 to 4; the
+app itself uses no htmx).
 
 `start_local.sh` kills leftovers two ways: first by the recorded `data/server.pid` (and any
 child processes of it — `uvicorn --reload` forks a child to actually serve, and the pid file

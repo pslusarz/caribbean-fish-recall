@@ -32,6 +32,11 @@ Stats and browse:
 A photo (served as a plain static file, not base64):
 `curl -sI http://localhost:5002/photos/bar-jack_1.jpg`
 
+## Full smoke test
+`uv run python scripts/smoke_test.py [base_url]` plays seven lessons through the API (intro
+cards and real questions), then checks stats, browse, groups, a photo and a transfer link.
+Local servers only: it creates a user and lessons in whatever database the server uses.
+
 ## Debugging
 Logs are available at:
 `./data/app.log`

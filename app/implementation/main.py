@@ -1,4 +1,4 @@
-from fasthtml.common import fast_app, serve, Title, NotStr, Div, Link
+from fasthtml.common import fast_app, serve, Title, NotStr, Div, Link, Style
 from dotenv import load_dotenv
 from starlette.middleware.base import BaseHTTPMiddleware
 import os
@@ -19,9 +19,17 @@ else:
 # apple-touch-icon.png is opaque (iOS fills transparency with black) on the
 # page's own #04202e background. No web manifest -- FastHTML's static route
 # doesn't serve the .webmanifest extension.
+#
+# pico=False plus the explicit stylesheet below: newer FastHTML (seen in
+# 0.15.2) points its default Pico link at a fork (@sveti/blades) instead of
+# the official @picocss/pico package. The page was built and checked against official Pico, so
+# that link is kept here by hand instead of following the new default.
 app, rt = fast_app(
     static_path="public",
+    pico=False,
     hdrs=(
+        Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/@picocss/pico@latest/css/pico.min.css"),
+        Style(":root { --pico-font-size: 100%; }"),
         Link(rel="icon", href="/favicon.ico", sizes="48x48"),
         Link(rel="icon", href="/icon-192.png", type="image/png", sizes="192x192"),
         Link(rel="apple-touch-icon", href="/apple-touch-icon.png"),
