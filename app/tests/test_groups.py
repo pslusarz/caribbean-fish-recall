@@ -78,3 +78,12 @@ def test_page_has_group_slots_on_cards_but_not_on_questions():
     assert 'id="intro-group"' in INDEX_BODY
     assert 'id="browse-group"' in INDEX_BODY
     assert "renderGroup('intro-group', null)" in INDEX_BODY
+
+
+def test_group_members_are_links_only_in_browse():
+    # "Also in this group" names navigate between fish in Browse; lesson
+    # slots (intro, feedback) pass no onPick, so they stay plain text.
+    assert "renderGroup('browse-group', f.id, {" in INDEX_BODY
+    assert "onPick" in INDEX_BODY
+    assert "renderGroup('intro-group', item.fish_id);" in INDEX_BODY
+    assert "renderGroup('feedback-group', item.fish_id);" in INDEX_BODY

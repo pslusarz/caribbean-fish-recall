@@ -333,6 +333,7 @@ INDEX_BODY = """
   // part of the answer. Group data is static and loaded once.
   var groupData = null;
   var groupSlots = {};
+  var groupOpts = {};
   var KIND_COLORS = { 'family': '#bfe8d4', 'relatives': '#cfe0f7', 'look-alikes': '#f6dcb0', 'mixed bag': '#d9dee3' };
 
   function groupFor(fishId) {
@@ -345,8 +346,12 @@ INDEX_BODY = """
     return null;
   }
 
-  function renderGroup(slotId, fishId) {
+  // opts.onPick(fishId): makes the "Also in this group" names clickable (Browse
+  // only -- in a lesson there is nowhere to navigate to). opts.open: start expanded.
+  function renderGroup(slotId, fishId, opts) {
+    opts = opts || {};
     groupSlots[slotId] = fishId;
+    groupOpts[slotId] = opts;
     var el = document.getElementById(slotId);
     if (!el) return null;
     el.innerHTML = '';
@@ -398,7 +403,7 @@ INDEX_BODY = """
     var why = document.createElement('div');
     why.textContent = g.text;
     panel.appendChild(why);
-    var others = (g.members || []).filter(function(m) { return m.id !== fishId; }).map(function(m) { return m.name; });
+    var others = (g.members || []).filter(function(m) { return m.id !== fishId; });
     if (others.length) {
       var also = document.createElement('div');
       also.style.cssText = 'margin-top:8px; color:#c3dbe6;';
@@ -406,16 +411,27 @@ INDEX_BODY = """
       alsoLabel.style.cssText = 'font-weight:700; color:' + g.color + ';';
       alsoLabel.textContent = 'Also in this group: ';
       also.appendChild(alsoLabel);
-      also.appendChild(document.createTextNode(others.join(', ')));
+      others.forEach(function(m, i) {
+        if (i > 0) also.appendChild(document.createTextNode(', '));
+        if (!opts.onPick) { also.appendChild(document.createTextNode(m.name)); return; }
+        var link = document.createElement('button');
+        link.type = 'button';
+        link.textContent = m.name;
+        link.style.cssText = 'background:none; border:none; padding:4px 0; margin:0; font:inherit; color:#eaf6fb; ' +
+          'text-decoration:underline; text-underline-offset:3px; cursor:pointer;';
+        link.addEventListener('click', function() { opts.onPick(m.id); });
+        also.appendChild(link);
+      });
       panel.appendChild(also);
     }
 
-    btn.addEventListener('click', function() {
-      var open = panel.style.display === 'none';
+    function setOpen(open) {
       panel.style.display = open ? 'block' : 'none';
       caret.style.transform = open ? 'rotate(180deg)' : '';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    }
+    btn.addEventListener('click', function() { setOpen(panel.style.display === 'none'); });
+    if (opts.open) setOpen(true);
 
     el.appendChild(btn);
     el.appendChild(panel);
@@ -427,7 +443,7 @@ INDEX_BODY = """
     fetchApi('GET', '/groups').then(function(d) {
       groupData = d;
       Object.keys(groupSlots).forEach(function(slotId) {
-        if (groupSlots[slotId]) renderGroup(slotId, groupSlots[slotId]);
+        if (groupSlots[slotId]) renderGroup(slotId, groupSlots[slotId], groupOpts[slotId]);
       });
       if (selectedFishId) {
         allFish.forEach(function(f) { if (f.id === selectedFishId) showBrowseDetail(f); });
@@ -840,7 +856,9 @@ INDEX_BODY = """
     document.getElementById('browse-count').textContent = allFish.length + ' species';
   }
 
-  function showBrowseDetail(f) {
+  // keepGroupOpen: set when arriving via an "Also in this group" link, so the
+  // group panel stays open while stepping through its members.
+  function showBrowseDetail(f, keepGroupOpen) {
     selectedFishId = f.id;
     renderBrowseList();
     var detail = document.getElementById('browse-detail');
@@ -848,7 +866,12 @@ INDEX_BODY = """
     document.getElementById('browse-name').textContent = f.name;
     document.getElementById('browse-sci').textContent = f.scientific_name || '';
     document.getElementById('browse-size').textContent = f.size ? ('Size: ' + f.size) : '';
-    var group = renderGroup('browse-group', f.id);
+    var group = renderGroup('browse-group', f.id, {
+      open: !!keepGroupOpen,
+      onPick: function(fishId) {
+        allFish.forEach(function(other) { if (other.id === fishId) showBrowseDetail(other, true); });
+      }
+    });
     detail.style.borderTop = group ? ('6px solid ' + group.color) : 'none';
     document.getElementById('browse-features').textContent = (f.features || '').split(' | ').join(' \\u2022 ');
     document.getElementById('browse-mnemonic').textContent = f.mnemonic ? ('\\ud83d\\udca1 ' + f.mnemonic) : '';
