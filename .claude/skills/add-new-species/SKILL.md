@@ -52,6 +52,14 @@ write the facts from general knowledge or pull photos from elsewhere to make up 
 difference. The user confirmed this (2026-09): an ID trainer is only as good as its photos
 and facts, and REEF being the single source of truth is the point.
 
+**One deliberate exception: Ballyhoo (`ballyhoo`, added 2026-12-09).** The user found one on
+Long Beach, Sint Maarten, photographed it, and chose to add it although REEF's page was an
+empty stub at the time. Its three photos are his own (credit "Paul Slusarz", empty
+`orig_url`), its size and features come from the Florida FWC species profile, and the page
+footer names the exception. If REEF completes its Ballyhoo page, ask the user whether to
+switch the facts and photos over. Do not treat this as licence to add other non-REEF species
+without asking.
+
 Seen so far, and why skipped (expect these to still be missing on the next audit; check
 whether REEF has completed their pages, and don't re-report them as "new"):
 - **African Pompano** (`african-pompano`): facts present, but no photo on the page.

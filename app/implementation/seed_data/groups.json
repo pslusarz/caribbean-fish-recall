@@ -142,6 +142,7 @@
     "arrow-blenny": "gobies",
     "atlantic-spadefish": "silvery",
     "balloonfish": "puffers",
+    "ballyhoo": "silvery",
     "banded-butterflyfish": "butterflyfish",
     "bandtail-puffer": "puffers",
     "bank-sea-bass": "groupers",
@@ -218,6 +219,7 @@
   },
   "fish_family": {
     "atlantic-spadefish": "Spadefish",
+    "ballyhoo": "Halfbeak",
     "bermuda-chub-yellow-chub": "Chub",
     "common-snook": "Snook",
     "great-barracuda": "Barracuda",

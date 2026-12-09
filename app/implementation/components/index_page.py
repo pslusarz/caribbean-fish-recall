@@ -136,7 +136,7 @@ INDEX_BODY = """
   </div>
 
   <div style="padding:8px 14px; background:#072b3d; font-size:11px; text-align:center; opacity:0.75; border-top:1px solid rgba(255,255,255,0.08);">
-    Fish photos &amp; species data: <a href="https://www.reef.org/species/galleries/caribbean" target="_blank" rel="noopener" style="color:#eaf6fb;">REEF.org</a>
+    Fish photos &amp; species data: <a href="https://www.reef.org/species/galleries/caribbean" target="_blank" rel="noopener" style="color:#eaf6fb;">REEF.org</a>, except Ballyhoo (own photos, facts from Florida FWC)
     &nbsp;&middot;&nbsp;
     <a href="https://github.com/pslusarz/caribbean-fish-recall" target="_blank" rel="noopener" style="color:#eaf6fb;">GitHub</a>
     &nbsp;&middot;&nbsp;

@@ -1300,5 +1300,29 @@
         "web_file": "bank-sea-bass_1.webp"
       }
     ]
+  },
+  {
+    "id": "ballyhoo",
+    "name": "Ballyhoo",
+    "photos": [
+      {
+        "file": "ballyhoo_1.webp",
+        "credit": "Paul Slusarz",
+        "orig_url": "",
+        "web_file": "ballyhoo_1.webp"
+      },
+      {
+        "file": "ballyhoo_2.webp",
+        "credit": "Paul Slusarz",
+        "orig_url": "",
+        "web_file": "ballyhoo_2.webp"
+      },
+      {
+        "file": "ballyhoo_3.webp",
+        "credit": "Paul Slusarz",
+        "orig_url": "",
+        "web_file": "ballyhoo_3.webp"
+      }
+    ]
   }
 ]
